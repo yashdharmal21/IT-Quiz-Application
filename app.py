@@ -1,3 +1,5 @@
+import os
+import secrets
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 import random
 import socket
@@ -8,7 +10,7 @@ import webbrowser
 import time
 
 app = Flask(__name__)
-app.secret_key = 'your_secret_key'
+app.secret_key = os.getenv("QUIZ_SECRET_KEY") or secrets.token_hex(32)
 
 @app.route('/')
 def index():
@@ -91,7 +93,7 @@ def result():
 def fetch_questions():
     client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
-        client_socket.connect(('172.20.10.3', 5000))
+        client_socket.connect((os.getenv("QUIZ_SERVER_HOST", "localhost"), 5000))
         chunks = []
         while True:
             chunk = client_socket.recv(4096)
@@ -109,9 +111,9 @@ def fetch_questions():
 
 def check_attempt(phone_number):
     connection = mysql.connector.connect(
-        host="172.20.10.3",
-        user="root",
-        password="",
+        host=os.getenv("QUIZ_DB_HOST", "localhost"),
+        user=os.getenv("QUIZ_DB_USER", "root"),
+        password=os.getenv("QUIZ_DB_PASSWORD", ""),
         database="quiz_event"
     )
     cursor = connection.cursor()
@@ -123,9 +125,9 @@ def check_attempt(phone_number):
 
 def save_score(team, score):
     connection = mysql.connector.connect(
-        host="172.20.10.3",
-        user="root",
-        password="",
+        host=os.getenv("QUIZ_DB_HOST", "localhost"),
+        user=os.getenv("QUIZ_DB_USER", "root"),
+        password=os.getenv("QUIZ_DB_PASSWORD", ""),
         database="quiz_event"
     )
     cursor = connection.cursor()
